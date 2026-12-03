@@ -1,0 +1,38 @@
+# Virtual environments
+venv/
+.venv/
+env/
+ENV/
+
+# Python bytecode & caches
+__pycache__/
+*.py[cod]
+*$py.class
+*.egg-info/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+
+# Generated Excel workbooks & temp files
+output/
+*.xlsx
+*.xlsx.tmp
+~$*.xlsx
+
+# Local persistent store & temp files
+data/
+*.json.tmp
+
+# Local bill PDFs & sample/private files
+*.pdf
+samples/
+Type1PDF/
+Type2PDF/
+
+# Scratch, logs, OS & IDE files
+scratch/
+*.log
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/

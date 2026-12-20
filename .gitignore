@@ -23,6 +23,12 @@ output/
 data/
 *.json.tmp
 
+# Build / packaging artifacts
+build/
+dist/
+ui/node_modules/
+ui/dist/
+
 # Local bill PDFs & sample/private files
 *.pdf
 samples/

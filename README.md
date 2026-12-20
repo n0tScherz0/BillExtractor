@@ -1,18 +1,22 @@
-# MSEDCL Bill Extractor
+# MSEDCL Bill Extractor (SolarGrid Bill Ops)
 
 Extracts meter readings, billing amounts, tariff slabs, payment history, and solar/banking details from MSEDCL electricity bill PDFs (Type 1 Marathi & Type 2 English, auto-detected), stores bills persistently with de-duplication, and builds a formatted multi-sheet Excel workbook.
+
+Includes **SolarGrid Bill Ops**, a modern desktop & web UI built with **Vite**, **Apache ECharts**, **Inter**, and **Lucide** icons—plus one-click packaging into a standalone executable (`dist/SolarGridBillOps` / `dist\SolarGridBillOps.exe`).
 
 ---
 
 ## Prerequisites
 
-- **Python 3.10+** (developed on Python 3.10.11)
+- **Python 3.10+** (for backend extraction & CLI)
+- **Node.js 20+ / npm** (only needed when developing the UI or building the executable from source)
 - **Git**
 
 Check your installed versions:
 
 ```powershell
 python --version
+node --version
 git --version
 ```
 
@@ -94,9 +98,54 @@ Run the sample extraction / tests (if sample PDFs are present in `samples/`):
 
 ## 4. Usage
 
-All commands below assume you are in the `BillExtractor` directory with `venv` activated (or prefix commands with `.\venv\Scripts\python.exe`).
+### Option A: Desktop UI — SolarGrid Bill Ops (Recommended)
 
-### Extract bills & build Excel workbook
+```bash
+# Optional: install pywebview for native desktop window mode (otherwise opens in browser)
+pip install pywebview
+
+# Install UI dependencies (one-time)
+cd ui && npm install && npm run build && cd ..
+
+# Launch desktop window (falls back to browser automatically if WebView isn't available)
+python app.py
+
+# Or force opening in your browser
+python app.py --browser
+```
+
+Features included in the UI:
+- **Portfolio Overview** — customers, total load (`kW`), solar generation, grid export & offset `%`, sparklines, and **Action Queue** (missing months, reading gaps, meter changes, zero-generation alerts).
+- **Interactive Charts (Apache ECharts)** — gradient solar energy & charges charts with PNG export and auto-zoom for 12+ months.
+- **Customers & Bills** — sortable multi-customer table (plus Cards view), **Solar Energy Flow** diagram, month-over-month comparison, one-click copy IDs, and plain-English credit-balance / warning explanations.
+- **Save As everywhere** — pick where to save every Excel workbook, JSON backup, single-bill JSON, chart PNG, or debug PDF.
+- **`Ctrl+K` Command Palette** — quick jump to any customer, bill, view, import, export, or Light/Dark theme.
+- **Drag & drop PDFs or entire folders** — duplicates are skipped and revised bills keep their history.
+
+#### UI Development Mode (Instant Hot Reload with Vite)
+
+Run the Python API backend and Vite dev server in two terminals:
+
+```bash
+# Terminal 1 — Python backend API
+python app.py --no-open --port 8765
+
+# Terminal 2 — Vite HMR dev server (http://127.0.0.1:5173/)
+cd ui && npm run dev
+```
+
+---
+
+### Option B: Standalone Executable (No Python/Node Required for End Users)
+
+- **Windows:** Copy the project folder to a Windows PC (with Python 3.10+ and Node.js 20+ installed) and double-click **`build_exe.bat`**. This builds `ui\dist` and outputs **`dist\SolarGridBillOps.exe`**.
+  - End users simply copy `SolarGridBillOps.exe` into any folder and double-click it—no Python or Node.js required.
+  - Bill data is stored in `data\` next to the `.exe` (or `%LOCALAPPDATA%\SolarGridBillOps\data` automatically if placed inside a read-only folder like `C:\Program Files\`).
+- **Linux / macOS:** Run `./build.sh` to produce **`dist/SolarGridBillOps`**.
+
+---
+
+### Option C: CLI — Extract bills & build Excel workbook
 
 ```powershell
 # Process all PDFs in samples/ and update the Excel workbook in output/
@@ -154,8 +203,17 @@ python main.py path\to\bill.pdf --dump 0
 
 ```text
 BillExtractor/
-├── main.py                  # CLI entry point
+├── app.py                   # SolarGrid Bill Ops backend API & desktop launcher
+├── main.py                  # CLI entry point (untouched standalone workflow)
+├── SolarGridBillOps.spec    # PyInstaller cross-platform executable spec
+├── build.sh                 # One-command Linux/macOS build (Vite + PyInstaller)
+├── build_exe.bat            # One-click Windows .exe build (Vite + PyInstaller)
 ├── requirements.txt         # Python dependencies (pymupdf, openpyxl)
+├── ui/                      # Vite frontend (SolarGrid Bill Ops)
+│   ├── package.json         # Vite, ECharts, Inter font, Lucide icons
+│   ├── vite.config.js       # Dev proxy (/api -> 127.0.0.1:8765) & build config
+│   ├── index.html           # App shell
+│   └── src/                 # Modular JS/CSS (app, charts, icons, palette, styles)
 ├── msedcl/                  # Extraction, validation, store, and Excel builder modules
 │   ├── store.py             # Persistent JSON store + duplicate/revision handling
 │   ├── checks.py            # Cross-bill continuity & missing-month gap checks
@@ -163,7 +221,7 @@ BillExtractor/
 │   └── ...                  # PDF parsing & field extraction modules
 ├── data/
 │   └── bills_store.json     # Persistent store (source of truth for Excel rebuilds)
-├── output/                  # Generated Excel workbooks
-├── samples/                 # Default folder scanned when no PDF paths are passed
+├── output/                  # Optional default folder for CLI/snapshot Excel exports
+├── samples/                 # Default folder scanned by CLI when no PDF paths are passed
 └── tests/                   # Sample and robustness checks
 ```

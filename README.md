@@ -139,9 +139,10 @@ cd ui && npm run dev
 ### Option B: Standalone Executable (No Python/Node Required for End Users)
 
 - **Windows:** Copy the project folder to a Windows PC (with Python 3.10+ and Node.js 20+ installed) and double-click **`build_exe.bat`**. This builds `ui\dist` and outputs **`dist\SolarGridBillOps.exe`**.
-  - End users simply copy `SolarGridBillOps.exe` into any folder and double-click it—no Python or Node.js required.
-  - Bill data is stored in `data\` next to the `.exe` (or `%LOCALAPPDATA%\SolarGridBillOps\data` automatically if placed inside a read-only folder like `C:\Program Files\`).
+  - **Using it:** Copy `SolarGridBillOps.exe` into any folder and double-click it—no Python or Node.js required. (If Windows SmartScreen shows *"Windows protected your PC"*, click **More info → Run anyway**.)
+  - **Data storage:** Stored in `data\` next to the `.exe` (or `%LOCALAPPDATA%\SolarGridBillOps\data` automatically if placed inside a read-only folder like `C:\Program Files\`).
 - **Linux / macOS:** Run `./build.sh` to produce **`dist/SolarGridBillOps`**.
+  - **Using it:** Run `chmod +x dist/SolarGridBillOps && ./dist/SolarGridBillOps`.
 
 ---
 

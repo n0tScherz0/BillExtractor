@@ -1,169 +1,186 @@
-# MSEDCL Bill Extractor
+# Bill Studio — MSEDCL Bill Extractor
 
-Extracts meter readings, billing amounts, tariff slabs, payment history, and solar/banking details from MSEDCL electricity bill PDFs (Type 1 Marathi & Type 2 English, auto-detected), stores bills persistently with de-duplication, and builds a formatted multi-sheet Excel workbook.
+A local, private desktop application for extracting MSEDCL electricity bill PDFs (Type 1 Marathi & Type 2 English, auto-detected), managing bills across multiple customers, checking meter continuity and missing months, and building formatted multi-sheet Excel workbooks.
 
----
-
-## Prerequisites
-
-- **Python 3.10+** (developed on Python 3.10.11)
-- **Git**
-
-Check your installed versions:
-
-```powershell
-python --version
-git --version
-```
+Everything runs **100% offline on your computer** — customer PDFs and data never leave your machine.
 
 ---
 
-## 1. Clone from GitHub
+## Features
 
-```powershell
-git clone <your-github-repo-url>
-cd BillExtractor
+- **Drag & drop PDF extraction** — drop one or many MSEDCL PDFs anywhere on the window; Type 1 (`CB 6.3.10 EB`, Marathi labels) and Type 2 (`CB 6.2.5 EB`, English labels) are detected automatically.
+- **Built for many customers** — searchable Bills and Customers tables (`Ctrl+K`), filters (`Clean`, `Credit`, `Review`, `Has Issues`, `Solar`), and expandable per-customer timelines.
+- **Automatic checks & de-duplication** — skips exact duplicate uploads, tracks revised bills, flags meter changes, reading gaps, and missing months, and explains credit-balance bills in plain English.
+- **Side-by-side PDF verification** — inspect extracted fields, tables, and the original PDF pages together in a slide-over drawer with copy-to-clipboard values.
+- **Configurable folders** — choose your **Bills Folder** (PDF source) and **Excel Export Folder** right from the app using the native OS folder picker (or edit paths manually).
+- **Adaptive Light / Dark mode** — follows system appearance by default with a `Light / System / Dark` toggle.
+- **Safe local storage** — atomic JSON writes, thread-safe updates, PDF validation (`%PDF-` check + 50 MB limit), and automatic backup before resetting data.
+
+---
+
+## Using the Windows App (For End Users)
+
+No Python, Node.js, or terminal is required.
+
+1. Place **`BillStudio.exe`** in its own empty folder (for example, `Desktop\Bill Studio\`).
+2. Double-click **`BillStudio.exe`** to open it.
+3. **First launch only:** Because the app is not code-signed, Windows SmartScreen may show a warning. Click **More info → Run anyway**.
+4. Drag and drop your MSEDCL PDFs onto the window — or open **Export & Folders** to pick your **Bills Folder** and **Excel Export Folder**.
+5. Click **Download .xlsx** or **Open in Excel** anytime to view the latest workbook (`bills_latest.xlsx`).
+
+> All stored data and default folders are created beside `BillStudio.exe` (or in `%LOCALAPPDATA%\MSEDCL Bill Studio\` if the app folder is read-only).
+
+---
+
+## Building `BillStudio.exe` for Windows
+
+### Option A: GitHub Actions *(recommended — no Windows setup needed)*
+
+1. Push this repository to GitHub (private folders like `bills/`, `data/`, and `output/` are already excluded by `.gitignore`).
+2. Open the **Actions** tab → **Build Windows App** → click **Run workflow**.  
+   *(Pushing a version tag such as `v1.0.0` also triggers the build automatically.)*
+3. Once finished, download the **`BillStudio-Windows-exe`** artifact, unzip it, and share **`BillStudio.exe`** (via Google Drive, OneDrive, or a GitHub Release).
+
+### Option B: On a Windows Machine
+
+**Prerequisites:** Python 3.10+ and Node.js 18+
+
+Double-click **`build_windows.bat`**, or run it from a terminal:
+
+```bat
+build_windows.bat
+```
+
+The standalone executable will be created at:
+
+```text
+dist\BillStudio.exe
 ```
 
 ---
 
-## 2. Set Up the Python Virtual Environment
+## Running from Source (Development)
 
-> Do **not** copy the `venv/` folder directly between machines — create a fresh virtual environment and install dependencies from `requirements.txt`.
+**Prerequisites:** Python 3.10+ and Node.js 18+
 
-### Windows (PowerShell)
+### 1. Set up Python environment
 
-```powershell
-# Create virtual environment
-python -m venv venv
-
-# Activate it (if blocked by execution policy, run the second command or use cmd)
-.\venv\Scripts\Activate.ps1
-
-# Upgrade pip and install dependencies
-python -m pip install --upgrade pip
-pip install -r requirements.txt
-```
-
-If PowerShell blocks `Activate.ps1`, either run:
-
-```powershell
-Set-ExecutionPolicy -Scope CurrentUser -ExecutionPolicy RemoteSigned
-```
-
-or use the virtual environment's executables directly without activating:
-
-```powershell
-.\venv\Scripts\python.exe -m pip install -r requirements.txt
-```
-
-### Windows (Command Prompt / cmd.exe)
-
-```cmd
-python -m venv venv
-venv\Scripts\activate.bat
-pip install -r requirements.txt
-```
-
-### macOS / Linux
-
+**macOS / Linux:**
 ```bash
-python3 -m venv venv
-source venv/bin/activate
+python3 -m venv .venv
+source .venv/bin/activate
 pip install --upgrade pip
 pip install -r requirements.txt
 ```
 
----
-
-## 3. Verify the Installation
-
-Check that required packages (`pymupdf` and `openpyxl`) are installed:
-
+**Windows (PowerShell):**
 ```powershell
-.\venv\Scripts\python.exe -c "import pymupdf, openpyxl; print('PyMuPDF:', pymupdf.__version__, '| openpyxl:', openpyxl.__version__)"
+python -m venv .venv
+.\.venv\Scripts\Activate.ps1
+python -m pip install --upgrade pip
+pip install -r requirements.txt
 ```
 
-Run the sample extraction / tests (if sample PDFs are present in `samples/`):
+*(Install `requirements-desktop.txt` instead if you want to run the native `pywebview` window or package with PyInstaller.)*
 
-```powershell
-.\venv\Scripts\python.exe main.py --help
+### 2. Build the React UI
+
+```bash
+cd web
+npm install
+npm run build
+cd ..
 ```
+
+### 3. Run the app
+
+```bash
+# Desktop window (falls back to your default browser automatically)
+python launcher.py
+
+# Or run the web server directly
+python -m uvicorn app.server:app --host 127.0.0.1 --port 8000
+```
+
+Then open `http://127.0.0.1:8000`. On Windows, you can also double-click **`Start Bill Studio.bat`**.
+
+**Frontend live-reload (optional):** run the backend on port `8000` and start Vite in a second terminal:
+
+```bash
+cd web
+npm run dev
+```
+
+Open `http://localhost:5173` (API calls proxy automatically to `127.0.0.1:8000`).
 
 ---
 
-## 4. Usage
+## CLI Usage
 
-All commands below assume you are in the `BillExtractor` directory with `venv` activated (or prefix commands with `.\venv\Scripts\python.exe`).
+The original command-line interface remains available via `main.py`. By default it scans `bills/` (falling back to `samples/` if `bills/` is empty).
 
-### Extract bills & build Excel workbook
-
-```powershell
-# Process all PDFs in samples/ and update the Excel workbook in output/
+```bash
+# Extract all PDFs in bills/ and update output/bills_latest.xlsx
 python main.py --excel
 
-# Add one or more specific PDFs (existing stored bills are preserved automatically)
+# Extract specific PDFs
 python main.py bill1.pdf bill2.pdf --excel
 
-# Save workbook to a custom directory
+# Export workbook to a custom directory
 python main.py --excel --out my_reports
 
-# Wipe the persistent store (data/bills_store.json) and rebuild from scratch
+# Reset the persistent store and rebuild from scratch
 python main.py --excel --reset
-```
 
-Outputs generated in `output/` (by default):
-- `bills_YYYY-MM-DD_HHMM.xlsx` — timestamped snapshot
-- `bills_latest.xlsx` — always-updated latest copy
-
-### Print / inspect extracted data without Excel
-
-```powershell
-# Table report in terminal for all PDFs in samples/
-python main.py
-
-# Single PDF report
-python main.py path\to\bill.pdf
-
-# Output raw extracted JSON
-python main.py path\to\bill.pdf --json
+# Print table report or JSON without building Excel
+python main.py path/to/bill.pdf
+python main.py path/to/bill.pdf --json
 
 # Debug helpers
-python main.py path\to\bill.pdf --debug boxes.pdf
-python main.py path\to\bill.pdf --dump 0
+python main.py path/to/bill.pdf --debug boxes.pdf
+python main.py path/to/bill.pdf --dump 0
 ```
 
 ---
 
-## 5. Moving / Copying Your Environment & Data to Another PC
-
-1. **Dependencies**: Recreate `venv` on the new machine using `pip install -r requirements.txt` (Step 2).
-   To export an exact lockfile of installed package versions from the current machine:
-   ```powershell
-   .\venv\Scripts\pip.exe freeze > requirements-lock.txt
-   ```
-   And install on the target machine with:
-   ```powershell
-   pip install -r requirements-lock.txt
-   ```
-2. **Stored Bill History**: Copy `data/bills_store.json` to the new machine if you want to preserve all previously ingested bills without re-uploading old PDFs.
-
----
-
-## 6. Project Structure
+## Project Structure
 
 ```text
 BillExtractor/
-├── main.py                  # CLI entry point
-├── requirements.txt         # Python dependencies (pymupdf, openpyxl)
-├── msedcl/                  # Extraction, validation, store, and Excel builder modules
-│   ├── store.py             # Persistent JSON store + duplicate/revision handling
-│   ├── checks.py            # Cross-bill continuity & missing-month gap checks
-│   ├── excel_builder.py     # Multi-sheet Excel workbook generator
-│   └── ...                  # PDF parsing & field extraction modules
-├── data/
-│   └── bills_store.json     # Persistent store (source of truth for Excel rebuilds)
-├── output/                  # Generated Excel workbooks
-├── samples/                 # Default folder scanned when no PDF paths are passed
-└── tests/                   # Sample and robustness checks
+├── app/
+│   └── server.py                  # FastAPI local API & static SPA server
+├── web/                           # React + Vite + Tailwind frontend
+│   └── src/
+│       ├── components/            # Home, Bills, Customers, Export, Inspector
+│       └── lib/                   # API client & formatters
+├── msedcl/                        # PDF detection, extraction, checks & Excel builder
+├── launcher.py                    # Desktop launcher (pywebview + browser fallback)
+├── main.py                        # Command-line entry point
+├── bill_studio.spec               # PyInstaller configuration
+├── build_windows.bat              # One-click Windows .exe build script
+├── Start Bill Studio.bat          # Windows shortcut to run from source
+├── .github/workflows/
+│   └── build-windows.yml          # GitHub Actions Windows .exe builder
+├── requirements.txt               # Core + API dependencies
+├── requirements-desktop.txt       # Desktop window + PyInstaller dependencies
+├── bills/                         # Default PDF source folder (gitignored)
+├── data/                          # Local database, settings, uploads & logs (gitignored)
+│   ├── bills_store.json
+│   ├── settings.json
+│   ├── audit_log.json
+│   ├── uploads/
+│   └── bill_studio.log
+└── output/                        # Default Excel export folder (gitignored)
+    ├── bills_latest.xlsx
+    └── bills_YYYY-MM-DD_HHMM.xlsx
 ```
+
+---
+
+## Privacy & Troubleshooting
+
+- **Privacy:** `bills/`, `samples/`, `*.pdf`, `data/`, `output/`, and `*.xlsx` are all listed in `.gitignore`, so personal customer bills and extracted reports are never committed to Git.
+- **Data backups:** Clicking **Reset All Stored Data** in the app (or if `bills_store.json` is ever corrupted) saves a timestamped backup JSON inside `data/`.
+- **Logs:** Desktop launcher diagnostics are written to `data/bill_studio.log`.
+- **Custom folder unreachable:** If a configured network/USB export folder is disconnected, Bill Studio preserves your extracted bills in `data/` and shows a clear warning until you choose an accessible folder.
+- **Moving to another PC:** Copy `data/bills_store.json` (and optionally `data/settings.json` / `data/uploads/`) to migrate your full history without re-uploading old PDFs.

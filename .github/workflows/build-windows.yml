@@ -1,0 +1,43 @@
+name: Build Windows App
+
+on:
+  workflow_dispatch:
+  push:
+    tags:
+      - "v*"
+
+jobs:
+  build-windows:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: Build React UI
+        working-directory: web
+        run: |
+          npm install
+          npm run build
+
+      - name: Install Python desktop dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements-desktop.txt
+
+      - name: Package BillStudio.exe
+        run: pyinstaller bill_studio.spec --clean --noconfirm
+
+      - name: Upload BillStudio.exe artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: BillStudio-Windows-exe
+          path: dist/BillStudio.exe

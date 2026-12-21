@@ -62,9 +62,12 @@ def main():
         return
 
     # ── Determine which PDFs to process this run ──────────────────────────────
-    pdfs = a.pdf or sorted(str(p) for p in (HERE / "samples").glob("*.pdf"))
+    default_pdfs = sorted(str(p) for p in (HERE / "bills").glob("*.pdf"))
+    if not default_pdfs:
+        default_pdfs = sorted(str(p) for p in (HERE / "samples").glob("*.pdf"))
+    pdfs = a.pdf or default_pdfs
     if not pdfs and not a.excel:
-        ap.error("no PDF given and the samples/ folder has none")
+        ap.error("no PDF given and the bills/ folder has none")
     for p in pdfs:
         if not os.path.isfile(p):
             ap.error(f"file not found: {p}")

@@ -1,8 +1,15 @@
 # Virtual environments
 venv/
 .venv/
+.venv-build/
 env/
 ENV/
+
+# Frontend & desktop build artifacts
+web/node_modules/
+web/dist/
+dist/
+build/
 
 # Python bytecode & caches
 __pycache__/
@@ -23,8 +30,9 @@ output/
 data/
 *.json.tmp
 
-# Local bill PDFs & sample/private files
+# Local bill PDFs & private files
 *.pdf
+bills/
 samples/
 Type1PDF/
 Type2PDF/

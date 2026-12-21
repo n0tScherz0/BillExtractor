@@ -10,6 +10,7 @@ Falls back cleanly to the default web browser if pywebview is unavailable.
 """
 from __future__ import annotations
 
+import io
 import logging
 import socket
 import sys
@@ -21,6 +22,29 @@ import webbrowser
 import uvicorn
 
 from app.server import DATA_DIR, app, set_desktop_window
+
+
+class _NullStream(io.TextIOBase):
+    """Minimal writable text stream with isatty() == False for windowed builds."""
+
+    encoding = "utf-8"
+
+    def write(self, s: str) -> int:
+        return len(s)
+
+    def writable(self) -> bool:
+        return True
+
+    def isatty(self) -> bool:
+        return False
+
+
+def _ensure_stdio() -> None:
+    """Provide safe streams when running as a console=False Windows executable."""
+    if sys.stdout is None:
+        sys.stdout = _NullStream()
+    if sys.stderr is None:
+        sys.stderr = _NullStream()
 
 
 def _configure_logging() -> None:
@@ -61,6 +85,7 @@ def _wait_for_server(url: str, timeout: float = 15.0) -> bool:
 
 
 def main() -> None:
+    _ensure_stdio()
     _configure_logging()
     log = logging.getLogger("bill_studio.launcher")
 
@@ -73,10 +98,19 @@ def main() -> None:
         host="127.0.0.1",
         port=port,
         log_level="warning",
+        log_config=None,
+        use_colors=False,
         access_log=False,
     )
     server = uvicorn.Server(config)
-    thread = threading.Thread(target=server.run, daemon=True)
+
+    def _run_server() -> None:
+        try:
+            server.run()
+        except BaseException:
+            log.exception("Local server crashed.")
+
+    thread = threading.Thread(target=_run_server, daemon=True)
     thread.start()
 
     if not _wait_for_server(url):
